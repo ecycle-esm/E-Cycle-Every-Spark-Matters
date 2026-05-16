@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Find a Drop-Off Point — E-Cycle</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;600&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --lime:   #C8F135;
+      --orange: #FF5C00;
+      --teal:   #00B4A2;
+      --dark:   #0D0F0A;
+      --mid:    #161A12;
+      --panel:  #1B1F16;
+      --smoke:  #F0EDDF;
+      --muted:  #6B7260;
+      --border: rgba(200,241,53,.1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--dark);
+      color: var(--smoke);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── grain ── */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 1000; opacity: .2;
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.2rem 2.5rem;
+      background: rgba(13,15,10,.95);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 500;
+      backdrop-filter: blur(10px);
+    }
+    .nav-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.4rem; letter-spacing: .1em;
+      color: var(--lime); text-decoration: none;
+    }
+    .nav-logo span { color: var(--orange); }
+    .nav-back {
+      display: flex; align-items: center; gap: .5rem;
+      color: var(--muted); text-decoration: none;
+      font-size: .8rem; letter-spacing: .1em;
+      text-transform: uppercase;
+      transition: color .2s;
+    }
+    .nav-back:hover { color: var(--lime); }
+    .nav-back::before { content: '←'; }
+
+    /* ── HERO STRIP ── */
+    .hero-strip {
+      background: var(--mid);
+      border-bottom: 1px solid var(--border);
+      padding: 3rem 2.5rem 2.5rem;
+      position: relative; overflow: hidden;
+    }
+    .hero-strip::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(200,241,53,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,241,53,.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .hero-strip-inner { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; }
+    .page-eyebrow {
+      font-size: .7rem; letter-spacing: .2em; text-transform: uppercase;
+      color: var(--teal); font-weight: 600;
+      display: flex; align-items: center; gap: .5rem;
+      margin-bottom: .8rem;
+    }
+    .page-eyebrow::before { content: '//'; opacity: .4; }
+    .page-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      line-height: 1; letter-spacing: .02em;
+    }
+    .page-title span { color: var(--lime); }
+    .page-sub {
+      margin-top: .8rem;
+      font-size: .95rem; color: var(--muted);
+      font-weight: 300; max-width: 560px; line-height: 1.7;
+    }
+    .page-sub strong { color: var(--smoke); }
+
+    /* ── INFO CHIPS ── */
+    .chips {
+      display: flex; flex-wrap: wrap; gap: .6rem;
+      margin-top: 1.5rem;
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: .4rem;
+      background: rgba(200,241,53,.07);
+      border: 1px solid var(--border);
+      padding: .35rem .9rem;
+      font-size: .75rem; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--lime);
+      border-radius: 2px;
+    }
+    .chip.orange { background: rgba(255,92,0,.07); border-color: rgba(255,92,0,.2); color: var(--orange); }
+    .chip.teal   { background: rgba(0,180,162,.07); border-color: rgba(0,180,162,.2); color: var(--teal); }
+
+    /* ── MAIN LAYOUT ── */
+    .main {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      min-height: calc(100vh - 140px);
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      max-height: calc(100vh - 140px);
+      position: sticky;
+      top: 61px;
+    }
+    .sidebar-header {
+      padding: 1.2rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .sidebar-title {
+      font-family: 'Syne', sans-serif;
+      font-size: .85rem; font-weight: 700;
+      letter-spacing: .08em; text-transform: uppercase;
+      color: var(--smoke);
+    }
+    .sidebar-count {
+      font-size: .75rem; color: var(--muted); margin-top: .2rem;
+    }
+    .sidebar-count span { color: var(--lime); font-weight: 600; }
+
+    /* location card */
+    .loc-card {
+      padding: 1.2rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background .2s;
+      position: relative;
+    }
+    .loc-card:hover { background: rgba(200,241,53,.04); }
+    .loc-card.active {
+      background: rgba(200,241,53,.06);
+      border-left: 3px solid var(--lime);
+    }
+    .loc-card.active .loc-num { color: var(--lime); }
+    .loc-top { display: flex; align-items: flex-start; gap: .8rem; }
+    .loc-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.6rem; line-height: 1;
+      color: var(--muted);
+      min-width: 2rem;
+      transition: color .2s;
+    }
+    .loc-info { flex: 1; }
+    .loc-name {
+      font-family: 'Syne', sans-serif;
+      font-size: .92rem; font-weight: 700;
+      color: var(--smoke); line-height: 1.2;
+    }
+    .loc-city {
+      font-size: .75rem; color: var(--teal);
+      letter-spacing: .08em; text-transform: uppercase;
+      margin-top: .25rem;
+    }
+    .loc-address {
+      font-size: .78rem; color: var(--muted);
+      font-weight: 300; line-height: 1.5;
+      margin-top: .5rem;
+    }
+    .loc-meta {
+      display: flex; flex-wrap: wrap; gap: .4rem;
+      margin-top: .7rem;
+    }
+    .loc-tag {
+      font-size: .68rem; letter-spacing: .07em;
+      text-transform: uppercase;
+      padding: .2rem .55rem;
+      border-radius: 2px;
+    }
+    .loc-tag.cyberzone {
+      background: rgba(0,180,162,.12);
+      color: var(--teal);
+      border: 1px solid rgba(0,180,162,.2);
+    }
+    .loc-tag.ewaste {
+      background: rgba(200,241,53,.1);
+      color: var(--lime);
+      border: 1px solid rgba(200,241,53,.2);
+    }
+    .loc-hours {
+      font-size: .73rem; color: var(--muted);
+      margin-top: .6rem;
+      display: flex; align-items: center; gap: .3rem;
+    }
+    .loc-hours::before { content: '🕐'; font-size: .7rem; }
+    .open-dot {
+      display: inline-block;
+      width: 6px; height: 6px;
+      background: var(--lime);
+      border-radius: 50%;
+      box-shadow: 0 0 6px var(--lime);
+      margin-right: .3rem;
+    }
+
+    /* ── MAP PANEL ── */
+    .map-panel {
+      display: flex;
+      flex-direction: column;
+      background: var(--dark);
+    }
+
+    .map-toolbar {
+      padding: 1rem 1.5rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: .8rem;
+    }
+    .map-location-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem; font-weight: 700;
+      color: var(--smoke);
+    }
+    .map-location-sub {
+      font-size: .78rem; color: var(--muted);
+      margin-top: .15rem;
+    }
+    .map-actions { display: flex; gap: .6rem; }
+    .map-btn {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .45rem 1rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .75rem; font-weight: 600;
+      letter-spacing: .07em; text-transform: uppercase;
+      text-decoration: none;
+      border: none; cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+    .map-btn.primary {
+      background: var(--lime); color: var(--dark);
+      clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+    }
+    .map-btn.primary:hover { background: var(--orange); color: var(--smoke); }
+    .map-btn.ghost {
+      background: transparent; color: var(--muted);
+      border: 1px solid rgba(240,237,223,.15);
+    }
+    .map-btn.ghost:hover { border-color: var(--teal); color: var(--teal); }
+
+    /* map iframe wrapper */
+    .map-frame-wrap {
+      flex: 1;
+      position: relative;
+      min-height: 500px;
+    }
+    .map-frame-wrap iframe {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      border: none;
+      display: none;
+    }
+    .map-frame-wrap iframe.visible { display: block; }
+
+    /* map placeholder / loading */
+    .map-placeholder {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 1rem;
+      background: var(--dark);
+      color: var(--muted);
+    }
+    .map-placeholder-icon {
+      font-size: 3rem;
+      filter: grayscale(1);
+      opacity: .3;
+    }
+    .map-placeholder p {
+      font-size: .85rem; letter-spacing: .05em;
+      text-align: center; max-width: 240px; line-height: 1.6;
+    }
+
+    /* ── DETAIL BAR below map ── */
+    .detail-bar {
+      padding: 1rem 1.5rem;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+    .detail-item-label {
+      font-size: .65rem; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: .25rem;
+    }
+    .detail-item-val {
+      font-size: .85rem; color: var(--smoke);
+      font-weight: 600;
+    }
+    .detail-item-val.lime { color: var(--lime); }
+    .detail-item-val.teal { color: var(--teal); }
+
+    /* ── ACCEPT LIST ── */
+    .accept-section {
+      padding: 2rem 2.5rem;
+      background: var(--mid);
+      border-top: 1px solid var(--border);
+    }
+    .accept-inner { max-width: 1400px; margin: 0 auto; }
+    .accept-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.4rem; letter-spacing: .05em;
+      color: var(--smoke); margin-bottom: 1.2rem;
+    }
+    .accept-title span { color: var(--lime); }
+    .accept-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: .7rem;
+    }
+    .accept-item {
+      background: rgba(240,237,223,.03);
+      border: 1px solid var(--border);
+      padding: .7rem 1rem;
+      display: flex; align-items: center; gap: .6rem;
+      font-size: .82rem; color: var(--muted);
+      font-weight: 300;
+    }
+    .accept-item-icon { font-size: 1rem; flex-shrink: 0; }
+
+    /* scrollbar */
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-track { background: transparent; }
+    .sidebar::-webkit-scrollbar-thumb { background: rgba(200,241,53,.2); border-radius: 2px; }
+
+    @media (max-width: 900px) {
+      .main { grid-template-columns: 1fr; }
+      .sidebar { max-height: 340px; position: static; }
+      .map-frame-wrap { min-height: 360px; }
+      .detail-bar { grid-template-columns: 1fr 1fr; }
+      nav { padding: 1rem 1.2rem; }
+      .hero-strip { padding: 2rem 1.2rem 1.5rem; }
+      .accept-section { padding: 1.5rem 1.2rem; }
+    }
+  </style>
+  <!-- Google Analytics GA4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-CMH2TP2EKD"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    gtag("config", "G-CMH2TP2EKD", { anonymize_ip: true });
+  </script>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a href="index.html" class="nav-logo">E<span>-</span>Cycle</a>
+    <a href="index.html" class="nav-back">Back to Campaign</a>
+  </nav>
+
+  <!-- HERO STRIP -->
+  <div class="hero-strip">
+    <div class="hero-strip-inner">
+      <div class="page-eyebrow">E-Waste Drop-Off Locator</div>
+      <h1 class="page-title">Find a <span>Drop-Off Point</span></h1>
+      <p class="page-sub">
+        Drop off your old devices at designated <strong>SM Cyberzone e-waste bins</strong> 
+        across Cavite — free, no registration needed, during regular mall hours.
+      </p>
+      <div class="chips">
+        <div class="chip">♻️ 7 Locations in Cavite</div>
+        <div class="chip orange">⚡ Free Drop-Off</div>
+        <div class="chip teal">🕐 Daily During Mall Hours</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title">SM Cavite Branches</div>
+        <div class="sidebar-count"><span>7</span> drop-off points available</div>
+      </div>
+
+      <!-- Cards injected by JS -->
+      <div id="loc-list"></div>
+    </aside>
+
+    <!-- MAP PANEL -->
+    <div class="map-panel">
+      <div class="map-toolbar">
+        <div>
+          <div class="map-location-name" id="map-title">Select a location</div>
+          <div class="map-location-sub" id="map-sub">Click any branch on the left to view its map</div>
+        </div>
+        <div class="map-actions">
+          <a href="#" class="map-btn ghost" id="btn-directions" target="_blank" rel="noopener">🗺 Get Directions</a>
+          <a href="#" class="map-btn primary" id="btn-gmaps" target="_blank" rel="noopener">Open in Google Maps</a>
+        </div>
+      </div>
+
+      <div class="map-frame-wrap" id="map-wrap">
+        <!-- iframes inserted by JS -->
+        <div class="map-placeholder" id="map-placeholder">
+          <div class="map-placeholder-icon">📍</div>
+          <p>Select a branch from the list to view its location on the map.</p>
+        </div>
+      </div>
+
+      <div class="detail-bar">
+        <div>
+          <div class="detail-item-label">Bin Location</div>
+          <div class="detail-item-val teal" id="d-bin">—</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Mall Hours</div>
+          <div class="detail-item-val" id="d-hours">—</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Accepted Items</div>
+          <div class="detail-item-val lime" id="d-accept">—</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ACCEPTED ITEMS -->
+  <div class="accept-section">
+    <div class="accept-inner">
+      <div class="accept-title">What can you <span>drop off?</span></div>
+      <div class="accept-grid">
+        <div class="accept-item"><span class="accept-item-icon">📱</span>Old / broken mobile phones</div>
+        <div class="accept-item"><span class="accept-item-icon">🔌</span>Phone chargers & power cords</div>
+        <div class="accept-item"><span class="accept-item-icon">🔋</span>Commercial batteries</div>
+        <div class="accept-item"><span class="accept-item-icon">🎧</span>Earphones & earbuds</div>
+        <div class="accept-item"><span class="accept-item-icon">⌨️</span>Keyboards & small gadgets</div>
+        <div class="accept-item"><span class="accept-item-icon">🖨️</span>Printer ink & toner cartridges</div>
+        <div class="accept-item"><span class="accept-item-icon">🔢</span>Calculators & power banks</div>
+        <div class="accept-item"><span class="accept-item-icon">💻</span>Computer wiring & accessories</div>
+      </div>
+      <p style="margin-top:1rem;font-size:.78rem;color:var(--muted);font-weight:300;">
+        ⚠️ For gadgets larger than the bin (e.g. laptops, monitors), coordinate with the mall administration office.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const locations = [
+      {
+        id: 1,
+        name: "SM City Bacoor",
+        city: "Bacoor",
+        address: "Tirona Hwy cor. Emilio Aguinaldo Hwy, Brgy. Habay, Bacoor City, Cavite",
+        bin: "2/F Cyberzone Area",
+        hours: "Mon–Fri 11AM–9PM · Sat–Sun 10AM–9PM",
+        mapsQuery: "SM+City+Bacoor+Tirona+Highway+Bacoor+Cavite+Philippines",
+        embedSrc: "https://www.google.com/maps?q=14.444626,120.950851&output=embed",
+        directionsUrl: "https://www.google.com/maps/dir/?api=1&destination=14.444626,120.950851"
+      },
+      {
+        id: 2,
+        name: "SM City Dasmariñas",
+        city: "Dasmariñas City",
+        address: "Governor's Drive cor. Aguinaldo Hwy, Brgy. Sampaloc 1, Dasmariñas City, Cavite",
+        bin: "2/F Cyberzone Area",
+        hours: "10AM – 9PM daily",
+        mapsQuery: "SM+City+Dasmarinas+Governors+Drive+Dasmarinas+Cavite+Philippines",
+        embedSrc: "https://www.google.com/maps?q=SM+City+Dasmarinas+Governors+Drive+Dasmarinas+Cavite+Philippines&output=embed",
+        directionsUrl: "https://www.google.com/maps/dir/?api=1&destination=SM+City+Dasmarinas+Dasmari%C3%B1as+Cavite+Philippines"
+      },
+      {
+        id: 3,
+        name: "SM City Molino",
+        city: "Bacoor (Molino)",
+        address: "Molino-Paliparan Rd, Molino IV, Bacoor, Cavite",
+        bin: "Cyberzone Area",
+        hours: "10AM – 9PM daily",
+        mapsQuery: "SM+City+Molino+Molino+Paliparan+Road+Bacoor+Cavite+Philippines",
+        embedSrc: "https://www.google.com/maps?q=SM+City+Molino+Molino+Paliparan+Road+Bacoor+Cavite+Philippines&output=embed",
+        directionsUrl: "https://www.google.com/maps/dir/?api=1&destination=SM+City+Molino+Bacoor+Cavite+Philippines"
+      },
+      {
+        id: 4,
+        name: "SM City Rosario",
+        city: "Rosario",
+        address: "Gen. Trias Drive, Brgy. Tejero, Rosario, Cavite",
+        bin: "Cyberzone Area",
+        hours: "10AM – 9PM daily",
+        mapsQuery: "SM+City+Rosario+General+Trias+Drive+Rosario+Cavite+Philippines",
+        embedSrc: "https://www.google.com/maps?q=SM+City+Rosario+General+Trias+Drive+Rosario+Cavite+Philippines&output=embed",
+        directionsUrl: "https://www.google.com/maps/dir/?api=1&destination=SM+City+Rosario+Rosario+Cavite+Philippines"
+      },
+      {
+        id: 5,
+        name: "SM City Trece Martires",
+        city: "Trece Martires City",
+        address: "Governor's Drive cor. Capital Road, San Agustin, Trece Martires City, Cavite",
+        bin: "Cyberzone Area",
+        hours: "10AM – 9PM daily",
+        mapsQuery: "SM+City+Trece+Martires+Governors+Drive+Trece+Martires+Cavite+Philippines",
+        embedSrc: "https://www.google.com/maps?q=SM+City+Trece+Martires+Governors+Drive+Trece+Martires+Cavite+Philippines&output=embed",
+        directionsUrl: "https://www.google.com/maps/dir/?api=1&destination=SM+City+Trece+Martires+Cavite+Philippines"
+      },
+      {
+        id: 6,
+        name: "SM Center Imus",
+        city: "Imus City",
+        address: "Along NIA Road, Brgy. Alapan IC, Imus City, Cavite",
+        bin: "Cyberzone / Info Kiosk",
+        hours: "11AM – 9PM (Mon–Fri) · 10AM – 9PM (Sat–Sun)",
+        mapsQuery: "SM+Center+Imus+NIA+Road+Imus+Cavite+Philippines",
+        embedSrc: "https://www.google.com/maps?q=SM+Center+Imus+NIA+Road+Imus+City+Cavite+Philippines&output=embed",
+        directionsUrl: "https://www.google.com/maps/dir/?api=1&destination=SM+Center+Imus+Imus+City+Cavite+Philippines"
+      },
+      {
+        id: 7,
+        name: "SM City Tanza",
+        city: "Tanza",
+        address: "Antero Soriano Hwy cor. Dr. Solis St., Daang Amaya 2, Tanza, Cavite",
+        bin: "Cyberzone Area",
+        hours: "10AM – 9PM daily",
+        mapsQuery: "SM+City+Tanza+Antero+Soriano+Highway+Tanza+Cavite+Philippines",
+        embedSrc: "https://www.google.com/maps?q=SM+City+Tanza+Antero+Soriano+Highway+Tanza+Cavite+Philippines&output=embed",
+        directionsUrl: "https://www.google.com/maps/dir/?api=1&destination=SM+City+Tanza+Tanza+Cavite+Philippines"
+      }
+    ];
+
+    let activeId = null;
+
+    // Build sidebar cards
+    const list = document.getElementById('loc-list');
+    locations.forEach(loc => {
+      const card = document.createElement('div');
+      card.className = 'loc-card';
+      card.dataset.id = loc.id;
+      card.innerHTML = `
+        <div class="loc-top">
+          <div class="loc-num">0${loc.id}</div>
+          <div class="loc-info">
+            <div class="loc-name">${loc.name}</div>
+            <div class="loc-city">${loc.city}, Cavite</div>
+            <div class="loc-address">${loc.address}</div>
+            <div class="loc-meta">
+              <span class="loc-tag cyberzone">♻️ Cyberzone</span>
+              <span class="loc-tag ewaste">E-Waste Bin</span>
+            </div>
+            <div class="loc-hours">${loc.hours}</div>
+          </div>
+        </div>
+      `;
+      card.addEventListener('click', () => selectLocation(loc.id));
+      list.appendChild(card);
+
+      // Pre-create iframe (hidden)
+      const iframe = document.createElement('iframe');
+      iframe.id = `map-${loc.id}`;
+      iframe.src = loc.embedSrc;
+      iframe.allowFullscreen = true;
+      iframe.loading = "lazy";
+      iframe.referrerPolicy = "no-referrer-when-downgrade";
+      document.getElementById('map-wrap').appendChild(iframe);
+    });
+
+    function selectLocation(id) {
+      if (activeId === id) return;
+      activeId = id;
+
+      const loc = locations.find(l => l.id === id);
+
+      // Update sidebar
+      document.querySelectorAll('.loc-card').forEach(c => {
+        c.classList.toggle('active', parseInt(c.dataset.id) === id);
+      });
+
+      // Show correct iframe
+      document.querySelectorAll('#map-wrap iframe').forEach(f => f.classList.remove('visible'));
+      document.getElementById(`map-${id}`).classList.add('visible');
+      document.getElementById('map-placeholder').style.display = 'none';
+
+      // Toolbar
+      document.getElementById('map-title').textContent = loc.name;
+      document.getElementById('map-sub').textContent = loc.address;
+      document.getElementById('btn-directions').href = loc.directionsUrl;
+      document.getElementById('btn-gmaps').href = `https://www.google.com/maps/search/?api=1&query=${loc.mapsQuery}`;
+
+      // Detail bar
+      document.getElementById('d-bin').textContent = loc.bin;
+      document.getElementById('d-hours').textContent = loc.hours;
+      document.getElementById('d-accept').textContent = 'Small e-waste items';
+
+      // Scroll card into view on mobile
+      const card = document.querySelector(`.loc-card[data-id="${id}"]`);
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Auto-select first on load
+    selectLocation(1);
+  </script>
+</body>
+</html>
